@@ -1,6 +1,6 @@
 # 0010 — TeacherEase and SMTP passwords are encrypted at rest
 
-- **Status:** accepted
+- **Status:** accepted — the key's secret is `CREDENTIALS_SECRET` since [0018](./0018-everyone-signs-in-through-homeportal.md), with the value `BETTER_AUTH_SECRET` had
 - **Date:** 2026-10-04
 - **Deciders:** project founder
 

@@ -78,6 +78,13 @@
       "when": 1794378483890,
       "tag": "0010_grade_hints",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797301198981,
+      "tag": "0011_people_in_portal",
+      "breakpoints": true
     }
   ]
 }

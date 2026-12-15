@@ -12,8 +12,8 @@ introduce the word "kid" in any file.
 Two things share the word, so name which one:
 - **child profile** — a `children` row: the student, their grades/homework, and the parent-managed
   data sources (TeacherEase login, homework page).
-- **child login** — a Better Auth user with `role: 'child'` (signs in with email, ADR 0005),
-  linked by `users.child_id`.
+- **the child (person)** — someone homeportal gives homework as `child` (ADR 0018), linked to their
+  profile by `users.child_id`. ("Child login" meant the Better Auth user before ADR 0018.)
 
 In generic code comments and copy, refer to a child as "they/their", not "she/her".
 
@@ -22,4 +22,4 @@ draft of the auth work used "kid".
 
 **How to apply:** grep before committing (`grep -rIin kid apps packages docs`); name functions
 `…ChildLogin…` for login operations and keep `…Child…` / `children` for the profile. Related:
-[[better-auth-parent-child]].
+[[people-through-homeportal]].

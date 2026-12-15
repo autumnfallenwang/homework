@@ -84,7 +84,7 @@ export async function sealStoredCredentials(db: Database): Promise<CredentialsRe
 
 /**
  * Write every credential back as plaintext — only for running an image from
- * before ADR 0010, or before rotating BETTER_AUTH_SECRET. The next boot of a
+ * before ADR 0010, or before rotating CREDENTIALS_SECRET. The next boot of a
  * current image seals them again.
  */
 export async function unsealStoredCredentials(db: Database): Promise<number> {

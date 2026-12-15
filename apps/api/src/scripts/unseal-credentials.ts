@@ -1,6 +1,6 @@
 // Rollback helper for credentials at rest (ADR 0010). Writes the TeacherEase and
 // SMTP passwords back as plaintext, so an image from before ADR 0010 can run, or
-// before BETTER_AUTH_SECRET is rotated. Run it in the api pod BEFORE switching:
+// before CREDENTIALS_SECRET is rotated. Run it in the api pod BEFORE switching:
 //
 //   kubectl -n homework exec deploy/homework-api -- \
 //     node --import tsx src/scripts/unseal-credentials.ts

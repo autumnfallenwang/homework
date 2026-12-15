@@ -8,12 +8,13 @@
 import type {
   AssignmentRecord,
   AttentionConfig,
-  ChildLogin,
+  ChildMember,
   ChildProfile,
   ChildRecord,
   ClassDetails,
   ClassRecord,
   CreateHomeworkItemInput,
+  FamilyChild,
   FetchRunRecord,
   GradeRecord,
   GradingModelList,
@@ -31,13 +32,13 @@ import type {
   HomeworkPhotoRef,
   HomeworkRecord,
   HomeworkSource,
-  InvitePurpose,
-  IssuedInvite,
+  Me,
   SaveHomeworkSolutionInput,
   StatusHistoryEntry,
   TeacherMatchView,
   UpdateHomeworkItemInput,
 } from "@homework/shared";
+import { leaveFor, type Refusal, refusalOf } from "./portal";
 
 // Re-export the entity types so components can `import { type X } from "@/lib/api"`
 // exactly as they did from the desktop ipc module.
@@ -109,11 +110,6 @@ export class ApiClientError extends Error {
   }
 }
 
-/** Pages that talk to the API before anyone is signed in. */
-export function isAuthPage(pathname: string): boolean {
-  return pathname.startsWith("/sign-in") || pathname.startsWith("/join");
-}
-
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(`${apiBaseUrl()}${path}`, {
     ...options,
@@ -122,15 +118,6 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     cache: "no-store",
   });
   if (res.status === 204) return undefined as T;
-  // Session gone (expired, signed out elsewhere, password reset): back to the
-  // door. The sign-in and join pages handle their own 401s.
-  if (
-    res.status === 401 &&
-    typeof window !== "undefined" &&
-    !isAuthPage(window.location.pathname)
-  ) {
-    window.location.assign("/sign-in");
-  }
   if (!res.ok) {
     let body: ApiError;
     try {
@@ -138,6 +125,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       body = { error: `HTTP ${res.status}` };
     }
+    // Signed out of the portal (expired, signed out elsewhere) or no longer allowed in: the portal's sign-in, or the
+    // session gate's "no access" screen (ADR 0018).
+    const refusal = refusalOf(res.status, body);
+    if (refusal && typeof window !== "undefined") leaveFor(refusal);
     throw new ApiClientError(res.status, body);
   }
   return res.json() as Promise<T>;
@@ -373,20 +364,56 @@ export async function getAppVersion(): Promise<string> {
   return res.version;
 }
 
-// --- Child logins (ADR 0004) ------------------------------------------------
+// --- Who is signed in (ADR 0018) --------------------------------------------
 
-/** A profile's child login and any open invite link — for its card in Settings. */
-export function getChildLogin(childId: string): Promise<ChildLogin> {
-  return get(`/api/children/${childId}/login`);
+/**
+ * Who is signed in, or the portal's refusal. It doesn't leave the page itself: the session gate decides. Throws an
+ * `ApiClientError` when the API or the portal doesn't answer (503 is the portal).
+ */
+export async function getSession(): Promise<
+  { status: "ok"; me: Me } | { status: "refused"; refusal: Refusal }
+> {
+  const res = await fetch(`${apiBaseUrl()}/api/me`, { credentials: "include", cache: "no-store" });
+  const body = (await res.json().catch(() => null)) as (Me & ApiError) | null;
+  if (res.ok && body?.user) return { status: "ok", me: body };
+  const refusal = refusalOf(res.status, body);
+  if (refusal) return { status: "refused", refusal };
+  throw new ApiClientError(res.status, { error: body?.error ?? `HTTP ${res.status}` });
 }
 
-/** Issue a one-time link. The token is returned once; only its hash is stored. */
-export function createInvite(childId: string, purpose: InvitePurpose): Promise<IssuedInvite> {
-  return post(`/api/children/${childId}/invites`, { purpose });
+/** Where a signed-in person belongs. */
+export function homeFor(me: Me): string {
+  return me.user.role === "child" ? "/child" : "/";
 }
 
-export function removeChildLogin(childId: string): Promise<void> {
-  return del(`/api/children/${childId}/login`);
+/** Where a person's own Account page is. */
+export function accountPathFor(role: Me["user"]["role"]): string {
+  return role === "child" ? "/child/settings/account" : "/settings/account";
+}
+
+/** The portal's account page: name, email and password are changed there. */
+export function portalAccountUrl(me: Me): string {
+  return `${me.portalUrl}/account`;
+}
+
+// --- Which person each child profile is (ADR 0018) --------------------------
+
+/** Who is this profile — for its card in Settings → Children. */
+export function getChildMember(childId: string): Promise<ChildMember> {
+  return get(`/api/children/${childId}/member`);
+}
+
+/** The people the portal gives homework as a child, with the profile each one is. */
+export function getFamilyChildren(): Promise<FamilyChild[]> {
+  return get("/api/family");
+}
+
+export function linkChild(childId: string, personId: string): Promise<ChildMember> {
+  return put(`/api/children/${childId}/member`, { personId });
+}
+
+export function unlinkChild(childId: string): Promise<void> {
+  return del(`/api/children/${childId}/member`);
 }
 
 /** What a signed-in child may read about their own profile. */

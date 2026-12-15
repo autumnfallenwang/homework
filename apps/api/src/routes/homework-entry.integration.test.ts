@@ -2,6 +2,7 @@
 // switch, the parent-owned class list, the child's items and photos, the day,
 // what the parent reads, the digest, and who can touch whose rows.
 
+import { randomUUID } from "node:crypto";
 import { nextDueDay, relativeDueDay } from "@homework/shared";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
@@ -57,12 +58,13 @@ async function addProfile(name: string): Promise<string> {
 
 async function addChildLogin(childId: string, name: string): Promise<SessionUser> {
   const email = `${name.toLowerCase()}@example.com`;
+  const personId = randomUUID();
   const [row] = await db
     .insert(users)
-    .values({ name, email, role: "child", childId })
+    .values({ personId, name, role: "child", childId })
     .returning({ id: users.id });
   if (!row) throw new Error("no user");
-  return { id: row.id, name, email, role: "child", childId };
+  return { id: row.id, personId, name, email, role: "child", childId };
 }
 
 describe.skipIf(!url)("child-entered homework (live DB)", () => {

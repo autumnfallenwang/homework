@@ -24,23 +24,14 @@ export const config = {
    */
   tz: process.env.TZ ?? "America/New_York",
   /**
-   * Better Auth's signing secret (ADR 0004). Required: index.ts refuses to
-   * start without it. Tests get a fixed one so they need no env.
+   * The key the stored TeacherEase and SMTP passwords are sealed with
+   * (lib/credentials.ts, ADR 0010). Required: index.ts refuses to start without
+   * it. It holds the same value BETTER_AUTH_SECRET did until homework moved to
+   * the portal (ADR 0018), so nothing had to be sealed again. Tests get a fixed one.
    */
-  betterAuthSecret:
-    process.env.BETTER_AUTH_SECRET ??
-    (process.env.NODE_ENV === "test" ? "test-only-better-auth-secret-0123456789" : undefined),
-  /** This API's own public URL — Better Auth's baseURL. */
-  betterAuthUrl: process.env.BETTER_AUTH_URL ?? `http://localhost:${process.env.API_PORT ?? 3001}`,
-  /**
-   * Cookie domain shared by the web and API hosts in the cluster
-   * (`.arch.internal`): the UI is homework.arch.internal and the API is
-   * homework-api.arch.internal, so a host-only cookie would never travel with
-   * the UI's requests — "sign-in 200, then 401 on everything".
-   * ⚠️ Must stay UNSET in local dev: a `.arch.internal` cookie is invalid on
-   * localhost and the browser drops it silently.
-   */
-  cookieDomain: process.env.COOKIE_DOMAIN?.trim() || undefined,
+  credentialsSecret:
+    process.env.CREDENTIALS_SECRET ??
+    (process.env.NODE_ENV === "test" ? "test-only-credentials-secret-0123456789" : undefined),
   /**
    * llmgw, the cluster's LLM gateway (ADR 0014). The in-cluster name also works
    * on arch, where /etc/hosts points it at the Service IP.

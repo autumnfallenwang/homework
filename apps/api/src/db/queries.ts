@@ -34,7 +34,6 @@ import {
   homework,
   rawPayloads,
   settings,
-  users,
 } from "./schema.js";
 import { seedSettings } from "./seed-settings.js";
 
@@ -148,25 +147,18 @@ export async function addChild(db: Database, params: AddChildInput): Promise<str
 
 /**
  * Rename a child profile / change its TeacherEase login (`username` here is the
- * PORTAL username, not the child login's). The profile owns the child's name
- * (ADR 0005): the child login's name follows it, one way — nothing a child does
- * changes the profile.
+ * TeacherEase username). Only a parent changes a profile.
  */
 export async function updateChildIdentity(
   db: Database,
   id: string,
   params: { displayName: string; username: string },
 ): Promise<void> {
-  await db.transaction(async (tx) => {
-    await tx
-      .update(children)
-      .set({ displayName: params.displayName, username: params.username })
-      .where(eq(children.id, id));
-    await tx
-      .update(users)
-      .set({ name: params.displayName, updatedAt: new Date() })
-      .where(eq(users.childId, id));
-  });
+  // The child's own name is the portal's (ADR 0018): renaming the profile doesn't rename them.
+  await db
+    .update(children)
+    .set({ displayName: params.displayName, username: params.username })
+    .where(eq(children.id, id));
 }
 
 export async function updateChildPassword(

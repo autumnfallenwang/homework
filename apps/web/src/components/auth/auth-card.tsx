@@ -1,7 +1,7 @@
 import { GraduationCap } from "lucide-react";
 import type { ReactNode } from "react";
 
-/** The centred card the sign-in and join pages share. */
+/** The centred card of the session gate's screens: no access, not linked yet. */
 export function AuthCard({
   title,
   subtitle,
@@ -33,15 +33,5 @@ export function AuthCard({
         <div className="rounded-xl bg-card p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">{children}</div>
       </div>
     </div>
-  );
-}
-
-/** A form error line. */
-export function FormError({ message }: { message: string | null }) {
-  if (!message) return null;
-  return (
-    <p role="alert" className="text-[0.75rem] text-destructive">
-      {message}
-    </p>
   );
 }

@@ -27,6 +27,7 @@ Milestones 01–07 are the port itself; 08+ are post-migration improvements. Eac
 | 13 | [Homework grading](13-homework-grading.md) | Stage 4, parent side: each Submit graded by a vision model through llmgw; alert email when low or a retake is needed; grades in the daily digest; a retake request shown to the child too; Settings → Grading (ADR 0014) | 11, 12 |
 | 14 | [Teacher grade matching](14-teacher-grade-matching.md) | Her items linked to TeacherEase assignments (class by name, assignment by a small model after each fetch, parent confirms the unsure ones); the teacher's grade beside the model's, in the item page and digest | 13 |
 | 15 | [Hints for the child](15-hints-for-the-child.md) | The child sees a hint per question (never the score or the answers) right after Submit; the parent's grade card in parts, one row per question; the child's name to the model, no assumed pronouns (ADR 0017) | 13 |
+| 16 | [Sign in through homeportal](16-sign-in-through-homeportal.md) | Everyone signs in to the family portal; `users` becomes the table of people (portal ID, child profile, name for the history); a parent picks who each child is; Better Auth, invites and the Account forms go (ADR 0018) | 09 |
 
 ## Cross-cutting decisions (locked)
 

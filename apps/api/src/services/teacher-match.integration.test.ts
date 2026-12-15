@@ -4,7 +4,7 @@
 
 import type { HomeworkItemList, TeacherMatchView } from "@homework/shared";
 import { eq } from "drizzle-orm";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../app.js";
 import { closeDb, db } from "../db/index.js";
 import { setSetting } from "../db/queries.js";
@@ -128,6 +128,10 @@ describe.skipIf(!url)("teacher-grade matching (live DB)", () => {
     await addAssignment(70, "Social Studies 8", "Stamp Act Documents", "11/3", "2=P");
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   afterAll(async () => {
     await db.delete(children);
     await closeDb();
@@ -207,6 +211,8 @@ describe.skipIf(!url)("teacher-grade matching (live DB)", () => {
     ]);
     expect(view.candidates.map((c) => c.teAssignmentId)).toEqual([70]);
 
+    // The list shows a done item for 30 days after it was due, counted from the real clock: ask on this test's day.
+    vi.useFakeTimers({ now, toFake: ["Date"] });
     let list = (await (
       await send("GET", `/api/children/${ivyId}/homework-items`)
     ).json()) as HomeworkItemList;

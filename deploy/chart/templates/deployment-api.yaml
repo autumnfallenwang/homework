@@ -44,14 +44,29 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: DATABASE_URL
-            # Signs the login sessions (ADR 0004). The API refuses to start
-            # without it; changing it signs everyone out.
+            # Seals the stored TeacherEase and SMTP passwords (ADR 0010). The
+            # API refuses to start without it; a different value can't open
+            # them. The same value BETTER_AUTH_SECRET held (ADR 0018).
+            - name: CREDENTIALS_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.name }}
+                  key: CREDENTIALS_SECRET
+            # homework's app secret from the portal (Admin → Apps): the family
+            # list for the "who is this child" picker (ADR 0018).
+            - name: HOMEPORTAL_APP_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secrets.name }}
+                  key: HOMEPORTAL_APP_SECRET
+            # ⚠️ Before ADR 0018, for the image that runs while Argo CD applies
+            # this chart and before CI bumps the tag. The cleanup release
+            # removes both (and COOKIE_DOMAIN in values.yaml).
             - name: BETTER_AUTH_SECRET
               valueFrom:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: BETTER_AUTH_SECRET
-            # This API's own public URL — Better Auth's baseURL.
             - name: BETTER_AUTH_URL
               value: "http://{{ .Values.api.ingress.host }}"
           livenessProbe:

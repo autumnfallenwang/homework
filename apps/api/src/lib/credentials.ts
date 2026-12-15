@@ -2,10 +2,11 @@
 // (`children.portal_password`) and the SMTP password (`settings` "smtp.password")
 // are stored sealed with AES-256-GCM as `enc:v1:<base64(iv | tag | ciphertext)>`.
 //
-// The key is derived from BETTER_AUTH_SECRET with HKDF (its own salt and label),
-// so it lives in the cluster Secret, never in the database, and needs no secret of
-// its own. Rotating BETTER_AUTH_SECRET therefore needs the credentials unsealed
-// first (src/scripts/unseal-credentials.ts) and sealed again on the next boot.
+// The key is derived from CREDENTIALS_SECRET with HKDF (its own salt and label),
+// so it lives in the cluster Secret, never in the database. Until ADR 0018 the
+// same value was BETTER_AUTH_SECRET; it was renamed, not changed. Rotating it
+// needs the credentials unsealed first (src/scripts/unseal-credentials.ts) and
+// sealed again on the next boot.
 //
 // A value without the prefix is a plaintext one from before ADR 0010: it reads as
 // is, and the API seals it on boot (services/credentials.ts).
@@ -24,8 +25,8 @@ let derivedKey: Buffer | null = null;
 
 function key(): Buffer {
   if (derivedKey) return derivedKey;
-  const secret = config.betterAuthSecret;
-  if (!secret) throw new Error("BETTER_AUTH_SECRET is required to seal or open credentials");
+  const secret = config.credentialsSecret;
+  if (!secret) throw new Error("CREDENTIALS_SECRET is required to seal or open credentials");
   derivedKey = Buffer.from(hkdfSync("sha256", secret, "homework", "credentials at rest v1", 32));
   return derivedKey;
 }

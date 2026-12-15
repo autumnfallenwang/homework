@@ -58,3 +58,6 @@ temp/
 
 # Playwright MCP browser-tool output (screenshots, snapshots, console logs)
 .playwright-mcp/
+
+# Notes about the live app and backups. Never committed.
+private/

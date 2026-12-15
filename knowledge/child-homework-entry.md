@@ -79,5 +79,5 @@ Parent: read-only `/api/children/:id/homework-items`, `/api/homework-items/:id[/
 - The web form uses `window.history.replaceState` after creating an item so the page keeps its
   state and notice while getting the item's URL.
 
-Decision: [ADR 0006](../docs/adr/0006-child-entered-homework.md). Related: [[better-auth-parent-child]],
+Decision: [ADR 0006](../docs/adr/0006-child-entered-homework.md). Related: [[people-through-homeportal]],
 [[hono-route-conventions]], [[wording-child]].

@@ -155,6 +155,7 @@ describe.skipIf(!url)("homework grading (live DB)", () => {
       .returning({ id: users.id });
     parent = {
       id: p?.id ?? "",
+      personId: "00000000-0000-4000-8000-0000000000aa",
       name: "Parent",
       email: "parent@example.com",
       role: "parent",
@@ -181,6 +182,7 @@ describe.skipIf(!url)("homework grading (live DB)", () => {
       .returning({ id: users.id });
     ivy = {
       id: login?.id ?? "",
+      personId: "00000000-0000-4000-8000-0000000000bb",
       name: "Ivy",
       email: "ivy@example.com",
       role: "child",

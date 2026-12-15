@@ -2,7 +2,7 @@
 
 import { Loader2, Lock, Pencil, Plus, Trash2, User } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { ChildLoginPanel } from "@/components/settings/child-login";
+import { ChildMemberPanel } from "@/components/settings/child-member";
 import { HomeworkEntrySettings } from "@/components/settings/homework-entry-settings";
 import { SettingsSection } from "@/components/settings/section";
 import { CHILD_DATA_REFRESHED_EVENT } from "@/components/shell/sidebar-child-selector";
@@ -300,7 +300,7 @@ function ChildRow({
         />
       </div>
 
-      <ChildLoginPanel childId={child.id} childName={child.displayName} />
+      <ChildMemberPanel childId={child.id} childName={child.displayName} />
     </div>
   );
 }

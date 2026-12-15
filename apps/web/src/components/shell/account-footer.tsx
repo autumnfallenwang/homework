@@ -1,16 +1,15 @@
 "use client";
 
-import { LogOut } from "lucide-react";
+import { LayoutGrid } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
 import { useMe } from "@/components/auth/session-gate";
 import { ROLE_LABEL } from "@/components/settings/account-settings";
-import { Button } from "@/components/ui/button";
-import { accountPathFor, signOut } from "@/lib/auth-client";
+import { accountPathFor } from "@/lib/api";
 
 /**
- * Who is signed in, and the way out — every sidebar. The same two lines for
- * every role (name, then role); clicking them opens your Account settings.
+ * Who is signed in, and the way back to the portal — every sidebar. The same two
+ * lines for every role (name, then role); clicking them opens your Account
+ * settings. Signing out is the portal's (ADR 0018).
  */
 export function AccountFooter({
   collapsed = false,
@@ -24,14 +23,6 @@ export function AccountFooter({
   railOnMobile?: boolean;
 }) {
   const me = useMe();
-  const [busy, setBusy] = useState(false);
-
-  async function out() {
-    setBusy(true);
-    await signOut().catch(() => undefined);
-    // A full navigation: nothing of the old session stays in memory.
-    window.location.assign("/sign-in");
-  }
 
   return (
     <div className={`flex items-center gap-2 ${inline ? "" : "border-t px-2.5 py-2.5"}`}>
@@ -55,17 +46,15 @@ export function AccountFooter({
           </p>
         </Link>
       )}
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-7 w-7 shrink-0"
-        title="Sign out"
-        aria-label="Sign out"
-        onClick={out}
-        disabled={busy}
+      <a
+        href={me.portalUrl}
+        title="Back to the portal"
+        aria-label="Back to the portal"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+        data-testid="portal-link"
       >
-        <LogOut className="h-3.5 w-3.5" />
-      </Button>
+        <LayoutGrid className="h-3.5 w-3.5" />
+      </a>
     </div>
   );
 }

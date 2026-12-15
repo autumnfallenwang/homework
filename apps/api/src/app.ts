@@ -1,19 +1,18 @@
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { HTTPException } from "hono/http-exception";
-import { auth } from "./auth.js";
 import { config } from "./config.js";
 import { db } from "./db/index.js";
 import * as q from "./db/queries.js";
 import {
   type AuthVariables,
   authorize,
-  authRouteGate,
-  betterAuthSession,
-  publicRateLimiter,
+  portalSession,
   type ResolveSession,
+  sessionFrom,
 } from "./middleware/auth.js";
 import { requestLogger } from "./middleware/logger.js";
+import { type Portal, realPortal } from "./portal.js";
 import { appMetaApp } from "./routes/app-meta.js";
 import { childrenApp } from "./routes/children.js";
 import { digestApp } from "./routes/digest.js";
@@ -26,23 +25,21 @@ import {
   childHomeworkApp,
   homeworkItemsApp,
 } from "./routes/homework-entry.js";
-import { childLoginsApp } from "./routes/logins.js";
-import { childAreaApp, meApp } from "./routes/me.js";
-import { publicApp } from "./routes/public.js";
+import { childAreaApp, createMeApp } from "./routes/me.js";
+import { createFamilyApp, createMembersApp } from "./routes/members.js";
 import { scraperApp } from "./routes/scraper.js";
 import { settingsApp } from "./routes/settings.js";
 
 export interface AppOptions {
-  /** How a request becomes a user. Route tests inject a fake so they need no DB. */
+  /** homeportal: who is asking, and the family list. Route tests stand in for it (test/portal.ts). */
+  portal?: Portal;
+  /** Skips the portal and the `users` row: the request is this user. For route tests that need no DB. */
   resolveSession?: ResolveSession;
-  /** Per-IP limits on sign-in and /api/public/*. Off under tests (shared in-memory store). */
-  rateLimit?: boolean;
 }
 
 /** Build the Hono app. */
 export function createApp(options: AppOptions = {}) {
-  const resolveSession = options.resolveSession ?? betterAuthSession;
-  const rateLimit = options.rateLimit ?? process.env.NODE_ENV !== "test";
+  const portal = options.portal ?? realPortal();
   const app = new Hono<{ Variables: AuthVariables }>();
 
   // One `http.request` line per request; `req_id` on every line inside it.
@@ -70,18 +67,16 @@ export function createApp(options: AppOptions = {}) {
   // Health check
   app.get("/health", (c) => c.json({ status: "ok" }));
 
-  // ── Logins (ADR 0004) ──────────────────────────────────────────────────
-  if (rateLimit) {
-    app.use("/api/auth/sign-in/*", publicRateLimiter(10));
-    app.use("/api/public/*", publicRateLimiter(30));
-  }
-  // Must precede the Better Auth handler: it gates some of its routes.
-  app.use("/api/auth/*", authRouteGate);
-  app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
-  // Everything under /api/* past this point needs a session with the right role.
-  app.use("/api/*", authorize(resolveSession));
-  app.route("/api/public", publicApp);
-  app.route("/api/me", meApp);
+  // ── Who is asking (ADR 0004, ADR 0018) ─────────────────────────────────
+  // Every /api/* route needs a portal session with homework access, and the
+  // role its path asks for. The portal's own answers (signed out, no access,
+  // unavailable) pass through for the web to act on.
+  app.use(
+    "/api/*",
+    options.resolveSession ? sessionFrom(options.resolveSession) : portalSession(portal),
+  );
+  app.use("/api/*", authorize);
+  app.route("/api/me", createMeApp(portal.webUrl));
   app.route("/api/child", childAreaApp);
   app.route("/api/child", childHomeworkApp);
 
@@ -94,7 +89,8 @@ export function createApp(options: AppOptions = {}) {
   app.route("/api/children", gradesApp);
   app.route("/api/children", homeworkApp);
   app.route("/api/children", childFetchApp);
-  app.route("/api/children", childLoginsApp);
+  app.route("/api/children", createMembersApp(portal));
+  app.route("/api/family", createFamilyApp(portal));
   app.route("/api/children", childHomeworkAdminApp);
   app.route("/api/homework-items", homeworkItemsApp);
   app.route("/api/fetch-runs", fetchRunsApp);

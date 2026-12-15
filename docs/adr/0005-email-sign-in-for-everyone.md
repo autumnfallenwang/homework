@@ -1,6 +1,6 @@
 # 0005 — Email is the only sign-in, for every role
 
-- **Status:** accepted
+- **Status:** superseded by [0018](./0018-everyone-signs-in-through-homeportal.md): everyone signs in to homeportal
 - **Date:** 2026-09-30
 - **Deciders:** project founder
 

@@ -25,10 +25,10 @@ if (!config.databaseUrl) {
   log.fatal({ event: "config.error" }, "DATABASE_URL is required");
   process.exit(1);
 }
-// Sessions are signed with it (ADR 0004). Without it Better Auth would fall
-// back to a default secret — refuse to start instead.
-if (!config.betterAuthSecret) {
-  log.fatal({ event: "config.error" }, "BETTER_AUTH_SECRET is required");
+// The stored passwords are sealed with it (ADR 0010). Without it they couldn't
+// be opened, or would be sealed with nothing — refuse to start instead.
+if (!config.credentialsSecret) {
+  log.fatal({ event: "config.error" }, "CREDENTIALS_SECRET is required");
   process.exit(1);
 }
 
@@ -39,7 +39,7 @@ try {
   // Ensure default settings exist (idempotent).
   await seedSettings(db);
   // Credentials at rest (ADR 0010): seal plaintext left from before, then check
-  // every stored one opens with this key (a changed BETTER_AUTH_SECRET would not).
+  // every stored one opens with this key (a changed CREDENTIALS_SECRET would not).
   const creds = await sealStoredCredentials(db);
   const credFields = {
     event: "credentials.ready",

@@ -19,7 +19,7 @@ The HTTP API (`apps/api/src/routes/`) follows the homecal/homenews house style, 
 - **Auth is by path, in one place** (ADR 0004, `middleware/auth.ts#authorize`): a new route under
   `/api/*` is **parent-only by default**; `/api/child/*` is child-only (read the child from
   `c.get("user").childId`, never from the URL); `/api/public/*` is open. Sub-apps that read the user
-  are `new Hono<{ Variables: AuthVariables }>()`. See [[better-auth-parent-child]].
+  are `new Hono<{ Variables: AuthVariables }>()`. See [[people-through-homeportal]].
 - Schemas + inferred types live in `@homework/shared` (**Zod 3** syntax: `z.string().uuid()`,
   `z.string().datetime()` — NOT Zod-4 `z.iso.*`). IDs are uuid strings.
 - Tests use Hono's built-in `app.request(path, init)` — no test-client lib. Validation-only 400

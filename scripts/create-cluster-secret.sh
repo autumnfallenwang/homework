@@ -34,7 +34,7 @@ fi
 # ⚠️ `apply` REPLACES the Secret with exactly the keys in the file, so a key
 # missing here would vanish from the cluster and the api pod would fail to
 # start (CreateContainerConfigError). Refuse instead.
-for key in DATABASE_URL POSTGRES_PASSWORD BETTER_AUTH_SECRET; do
+for key in DATABASE_URL POSTGRES_PASSWORD CREDENTIALS_SECRET HOMEPORTAL_APP_SECRET BETTER_AUTH_SECRET; do
   if ! grep -qE "^${key}=.+" "$ENV_FILE"; then
     echo "ERROR: $ENV_FILE has no value for $key (see deploy/cluster-secrets.env.example)." >&2
     exit 1

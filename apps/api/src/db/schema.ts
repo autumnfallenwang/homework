@@ -190,39 +190,47 @@ export const homework = pgTable(
   ],
 );
 
-// ─── Logins (ADR 0004) ──────────────────────────────────────────────────────
-// Better Auth's core tables, shaped as in homecal / homeparentcontrol
-// (`usePlural`, Postgres-generated uuids). A LOGIN is not a PROFILE: the
-// student profile stays `children` (with the parent's TeacherEase login);
-// a child's login points at it through `users.child_id`.
+// ─── People (ADR 0018) ──────────────────────────────────────────────────────
+// Everyone signs in to homeportal; the portal says who they are and whether
+// they are a parent or a child here. This table keeps what homework itself
+// needs about them: which student profile a child is (`child_id`), and a name
+// for the history. Its row IDs are the ones the history columns point at, so
+// the logins from before ADR 0018 kept theirs (linked by email on their first
+// visit). A PERSON is not a PROFILE: the student profile stays `children`.
 
 export const users = pgTable(
   "users",
   {
     id: uuid().primaryKey().defaultRandom(),
+    // The portal's ID for this person. Null only on a login from before
+    // ADR 0018 that hasn't been back since.
+    personId: uuid().unique("users_person_id_unique"),
+    // The portal's name, refreshed on each visit; kept for the history.
     name: text().notNull(),
-    // Every login's sign-in, parent or child (ADR 0005).
-    email: text().notNull().unique(),
+    // Before ADR 0018 the sign-in, now only what links an old login to its
+    // portal person. Null for everyone added since. Dropped in the cleanup.
+    email: text().unique(),
     emailVerified: boolean().notNull().default(false),
     image: text(),
-    // 'parent' | 'child'. A Better Auth additional field that no request can
-    // set (`input: false`); the CHECK below ties a child to a profile.
+    // The old login's role, which the email link must match. The portal's
+    // answer decides on every request; this column is dropped in the cleanup.
     role: text().notNull().default("child"),
-    // The link to the student profile. Set from an invite row, never from a
-    // request. Deleting the profile removes the child's login with it.
-    childId: uuid().references(() => children.id, { onDelete: "cascade" }),
+    // The student profile this person is, when the portal says child. A parent
+    // sets it in Settings → Children. Deleting the profile unlinks them.
+    childId: uuid().references(() => children.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    // One login per profile.
+    // One person per profile.
     unique("users_child_id_unique").on(table.childId),
-    check(
-      "users_child_role_has_child",
-      sql`${table.role} <> 'child' OR ${table.childId} IS NOT NULL`,
-    ),
   ],
 );
+
+// ─── Before ADR 0018 ────────────────────────────────────────────────────────
+// Better Auth's tables and the invite links. Nothing reads them since homework
+// moved to the portal; they stay one release so the old image can come back,
+// and the cleanup release drops them.
 
 export const sessions = pgTable("sessions", {
   id: uuid().primaryKey().defaultRandom(),
@@ -529,7 +537,7 @@ export const childrenRelations = relations(children, ({ many }) => ({
   fetchRuns: many(fetchRuns),
   classes: many(classes),
   homework: many(homework),
-  logins: many(users),
+  people: many(users),
   invites: many(invites),
 }));
 
