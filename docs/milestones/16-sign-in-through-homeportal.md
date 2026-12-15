@@ -28,8 +28,8 @@ profile each child is ([ADR 0018](../adr/0018-everyone-signs-in-through-homeport
   a role change), web refusal handling. Mutations of the role match, `not_linked`, the picker's role and paused
   checks and the name refresh each fail a test.
 - [x] End to end on a restored copy of the live database (emails swapped, fetch, email and grading off) against the
-  portal built from its tree: the parent and the child linked on their first visits with their row IDs, 37 items and
-  73 history entries still theirs; an unlinked child and a person without access get their screens; the picker links
+  portal built from its tree: the parent and the child linked on their first visits with their row IDs, every item
+  and history entry still theirs; an unlinked child and a person without access get their screens; the picker links
   a second child, who then reaches their own area; the portal down → "Sign-in isn't answering", then back by itself;
   signing out in the portal ends homework too; a change from another site is refused.
 - [ ] Released: the live parent and child linked on their first visits, `credentials.ready` with `unreadable: 0`,
@@ -39,7 +39,8 @@ profile each child is ([ADR 0018](../adr/0018-everyone-signs-in-through-homeport
 
 ## Progress notes
 
-- 2026-12-14: Ivy added to the portal (Homework: child) with the same email as the homework login, and Ivy set a
-  portal password. Live database backed up to `private/backups/` before any change. Built and checked locally, as above.
+- 2026-12-14: The child was added to the portal (Homework: child) before the release, with the same email as their
+  homework login, and set a portal password. Live database backed up to `private/backups/` before any change. Built and checked locally, as above.
   An integration test that showed a finished item only within 30 days of the real clock (teacher matching) now asks
-  on its own fixed day.
+  on its own fixed day. Released as `8bf0c29`: 12 migrations, `credentials.ready` with `unreadable: 0`, every route
+  the portal's 401 when signed out.
