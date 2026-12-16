@@ -1,6 +1,6 @@
 ---
 name: 16-sign-in-through-homeportal
-status: in-progress
+status: done
 created: 2026-12-14
 ---
 

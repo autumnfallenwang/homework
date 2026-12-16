@@ -1,6 +1,6 @@
 # 0018 — Everyone signs in through homeportal
 
-- **Status:** accepted The cleanup release went out 2026-12-15 (`7ea6066`).
+- **Status:** accepted. The cleanup release went out 2026-12-15 (`7ea6066`).
 - **Date:** 2026-12-14
 - **Deciders:** project founder
 
