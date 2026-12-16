@@ -32,9 +32,9 @@ profile each child is ([ADR 0018](../adr/0018-everyone-signs-in-through-homeport
   and history entry still theirs; an unlinked child and a person without access get their screens; the picker links
   a second child, who then reaches their own area; the portal down → "Sign-in isn't answering", then back by itself;
   signing out in the portal ends homework too; a change from another site is refused.
-- [ ] Released: the live parent and child linked on their first visits, `credentials.ready` with `unreadable: 0`,
+- [x] Released: the live parent and child linked on their first visits, `credentials.ready` with `unreadable: 0`,
   fetch and grading still running.
-- [ ] Cleanup release: drop `sessions`, `accounts`, `verifications`, `invites`, `users.email` / `email_verified` /
+- [x] Cleanup release: drop `sessions`, `accounts`, `verifications`, `invites`, `users.email` / `email_verified` /
   `image` / `role`, the email link; `BETTER_AUTH_*` and `COOKIE_DOMAIN` out of the chart and the cluster secret.
 
 ## Progress notes
@@ -44,3 +44,8 @@ profile each child is ([ADR 0018](../adr/0018-everyone-signs-in-through-homeport
   An integration test that showed a finished item only within 30 days of the real clock (teacher matching) now asks
   on its own fixed day. Released as `8bf0c29`: 12 migrations, `credentials.ready` with `unreadable: 0`, every route
   the portal's 401 when signed out.
+- 2026-12-15: Both people had linked on their first visits, so the cleanup release went out (`7ea6066`): migration
+  0012 dropped the old sign-in tables and columns, the email link went, and `BETTER_AUTH_*` / `COOKIE_DOMAIN` left the
+  chart; `BETTER_AUTH_SECRET` was removed from the cluster secret after. Live: 13 migrations, `users` has six columns,
+  every homework item kept, `credentials.ready` with `unreadable: 0` after a restart without the old key. The live
+  database was backed up first.
