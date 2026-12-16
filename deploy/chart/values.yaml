@@ -9,9 +9,8 @@
 # Real secrets live in this Secret, created out-of-band before deploy:
 #   bash scripts/create-cluster-secret.sh   (reads ./cluster-secrets.env)
 # homework needs DATABASE_URL + POSTGRES_PASSWORD + CREDENTIALS_SECRET +
-# HOMEPORTAL_APP_SECRET (and BETTER_AUTH_SECRET until the cleanup release, ADR
-# 0018). SMTP and TeacherEase passwords are set in Settings and stored sealed in
-# Postgres.
+# HOMEPORTAL_APP_SECRET. SMTP and TeacherEase passwords are set in Settings and
+# stored sealed in Postgres.
 secrets:
   name: homework-secrets
 
@@ -38,11 +37,6 @@ api:
   env:
     API_PORT: "52001"
     CORS_ORIGINS: http://homework.arch.internal
-    # ⚠️ Before ADR 0018 only: the image from before the portal needs it while
-    # Argo CD applies this chart ahead of the CI tag bump. Everyone signs in to
-    # homeportal now, whose cookie is already set for .arch.internal. The
-    # cleanup release removes it.
-    COOKIE_DOMAIN: .arch.internal
     LOG_LEVEL: info
     # Scheduler fire times + the digest's "today" use the pod's local time;
     # this must be the family's timezone (M05 / ADR-recorded default).

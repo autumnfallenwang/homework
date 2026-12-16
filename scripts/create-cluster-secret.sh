@@ -14,8 +14,9 @@
 # Keys required (match the secretKeyRef references in deploy/chart/templates/):
 #   DATABASE_URL       postgres://homework:<password>@homework-db:5432/homework
 #   POSTGRES_PASSWORD  same password as in DATABASE_URL (initdb consumes it)
-#   BETTER_AUTH_SECRET signs login sessions (ADR 0004): `openssl rand -base64 32`;
-#                      changing it signs everyone out
+#   CREDENTIALS_SECRET seals the stored TeacherEase and SMTP passwords (ADR 0010);
+#                      keep it: a different value can't open them
+#   HOMEPORTAL_APP_SECRET the portal's secret for homework (Admin → Apps)
 #
 # Sealed Secrets (encrypt at rest in arch-infra) is a planned follow-up — a
 # no-downtime env-source swap once the operator is wired cluster-wide.
@@ -34,7 +35,7 @@ fi
 # ⚠️ `apply` REPLACES the Secret with exactly the keys in the file, so a key
 # missing here would vanish from the cluster and the api pod would fail to
 # start (CreateContainerConfigError). Refuse instead.
-for key in DATABASE_URL POSTGRES_PASSWORD CREDENTIALS_SECRET HOMEPORTAL_APP_SECRET BETTER_AUTH_SECRET; do
+for key in DATABASE_URL POSTGRES_PASSWORD CREDENTIALS_SECRET HOMEPORTAL_APP_SECRET; do
   if ! grep -qE "^${key}=.+" "$ENV_FILE"; then
     echo "ERROR: $ENV_FILE has no value for $key (see deploy/cluster-secrets.env.example)." >&2
     exit 1

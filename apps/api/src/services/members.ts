@@ -4,9 +4,8 @@
 //   - which student profile a child is (`child_id`), set by a parent in Settings → Children;
 //   - a name for the history ("entered by …"), refreshed from the portal on each visit.
 //
-// The history columns point at these rows, so the logins from before ADR 0018 keep their rows: each is linked to its
-// portal person on that person's first visit, by email and only when the role matches. The email link goes in the
-// cleanup release, with the email column.
+// The history columns point at these rows, so the logins from before ADR 0018 kept their rows: each was linked to its
+// portal person on that person's first visit, by email. That link went in the cleanup release, with the email column.
 
 import type { FamilyMember, PortalPerson } from "@homeportal/client";
 import type { Role } from "@homework/shared";
@@ -30,10 +29,7 @@ async function lockPeople(tx: Db): Promise<void> {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext('homework.users'))`);
 }
 
-/**
- * This person's row: by portal ID; else, on a first visit, their login from before ADR 0018 (same email, same
- * role); else a new row. Their name is kept up to date with the portal's.
- */
+/** This person's row, by portal ID, made on their first visit. Their name is kept up to date with the portal's. */
 export async function memberFor(
   db: Database,
   person: PortalPerson,
@@ -55,34 +51,9 @@ export async function memberFor(
     if (again) return { id: again.id, childId: again.childId };
 
     const role = roleOf(person);
-    const [old] = await tx
-      .update(users)
-      .set({ personId: person.id, name: person.name, updatedAt: new Date() })
-      .where(
-        and(
-          isNull(users.personId),
-          eq(sql`lower(${users.email})`, person.email.trim().toLowerCase()),
-          eq(users.role, role),
-        ),
-      )
-      .returning({ id: users.id, childId: users.childId });
-    if (old) {
-      log.info(
-        {
-          event: "member.linked",
-          user_id: old.id,
-          person_id: person.id,
-          role,
-          child_id: old.childId,
-        },
-        "a login from before the portal linked to its person",
-      );
-      return old;
-    }
-
     const [created] = await tx
       .insert(users)
-      .values({ personId: person.id, name: person.name, role })
+      .values({ personId: person.id, name: person.name })
       .returning({ id: users.id, childId: users.childId });
     if (!created) throw new Error("users insert returned nothing");
     log.info(
@@ -138,9 +109,7 @@ export async function linkChild(
       .where(eq(users.personId, person.id))
       .returning({ id: users.id });
     if (!updated) {
-      await tx
-        .insert(users)
-        .values({ personId: person.id, name: person.name, role: "child", childId });
+      await tx.insert(users).values({ personId: person.id, name: person.name, childId });
     }
   });
   log.info(

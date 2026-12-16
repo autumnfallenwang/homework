@@ -149,10 +149,7 @@ describe.skipIf(!url)("homework grading (live DB)", () => {
     graded = [];
     next = () => outcome();
     now = new Date();
-    const [p] = await db
-      .insert(users)
-      .values({ name: "Parent", email: "parent@example.com", role: "parent" })
-      .returning({ id: users.id });
+    const [p] = await db.insert(users).values({ name: "Parent" }).returning({ id: users.id });
     parent = {
       id: p?.id ?? "",
       personId: "00000000-0000-4000-8000-0000000000aa",
@@ -178,7 +175,7 @@ describe.skipIf(!url)("homework grading (live DB)", () => {
     samId = samRow?.id ?? "";
     const [login] = await db
       .insert(users)
-      .values({ name: "Ivy", email: "ivy@example.com", role: "child", childId: ivyId })
+      .values({ name: "Ivy", childId: ivyId })
       .returning({ id: users.id });
     ivy = {
       id: login?.id ?? "",

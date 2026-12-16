@@ -85,6 +85,13 @@
       "when": 1797301198981,
       "tag": "0011_people_in_portal",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797391683801,
+      "tag": "0012_drop_old_sign_in",
+      "breakpoints": true
     }
   ]
 }

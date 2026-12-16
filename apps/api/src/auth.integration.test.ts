@@ -6,7 +6,7 @@ import { eq } from "drizzle-orm";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { closeDb, db } from "./db/index.js";
-import { children, homeworkItems, users } from "./db/schema.js";
+import { children, users } from "./db/schema.js";
 import { seedSettings } from "./db/seed-settings.js";
 import { type TestPortal, testPortal } from "./test/portal.js";
 
@@ -42,13 +42,8 @@ async function addProfile(displayName = "Ivy", homeworkSource = "child") {
   return row.id;
 }
 
-/** A login made before the portal (ADR 0004): no person yet, its own email and role. */
-async function oldLogin(values: {
-  name: string;
-  email: string;
-  role: "parent" | "child";
-  childId?: string;
-}) {
+/** A row from before the portal (ADR 0004) whose person never came back: no person, only a name for the history. */
+async function oldLogin(values: { name: string; childId?: string }) {
   const [row] = await db.insert(users).values(values).returning({ id: users.id });
   if (!row) throw new Error("no user");
   return row.id;
@@ -86,16 +81,16 @@ describe.skipIf(!url)("people through the portal (live DB)", () => {
   });
 
   it("★ a parent's first visit makes their row; /api/me is the portal's name, email and role", async () => {
-    const parent = portal.signedIn({ name: "Aaron", email: "aaron@example.com" });
+    const parent = portal.signedIn({ name: "Alex", email: "alex@example.com" });
     const me = await as(parent)("GET", "/api/me");
     expect(me.status).toBe(200);
     const [row] = await rowsOf(parent.id);
     expect(await me.json()).toEqual({
-      user: { id: row?.id, name: "Aaron", email: "aaron@example.com", role: "parent" },
+      user: { id: row?.id, name: "Alex", email: "alex@example.com", role: "parent" },
       child: null,
       portalUrl: "http://portal.test",
     });
-    expect(row).toMatchObject({ name: "Aaron", email: null, childId: null });
+    expect(row).toMatchObject({ name: "Alex", childId: null });
     expect((await as(parent)("GET", "/api/children")).status).toBe(200);
     // A second visit finds the same row.
     await as(parent)("GET", "/api/me");
@@ -113,53 +108,18 @@ describe.skipIf(!url)("people through the portal (live DB)", () => {
     expect((await as(child)("GET", "/api/children")).status).toBe(403);
   });
 
-  it("★ a login from before the portal links on the first visit, by email and role: same row, same history", async () => {
-    const ivyProfile = await addProfile("Ivy");
-    const oldIvy = await oldLogin({
-      name: "Ivy (old)",
-      email: "ivy@example.com",
-      role: "child",
-      childId: ivyProfile,
-    });
-    await db.insert(homeworkItems).values({
-      childId: ivyProfile,
-      kind: "homework",
-      title: "Worksheet 3",
-      assignedOn: "2026-12-01",
-      dueOn: "2026-12-02",
-      createdBy: oldIvy,
-    });
-
-    const ivy = portal.signedIn({ name: "Ivy", email: "IVY@example.com", role: "child" });
-    const me = (await (await as(ivy)("GET", "/api/me")).json()) as {
+  it("★ a row from before the portal no longer links by email (the cleanup): the person gets a new row", async () => {
+    const profile = await addProfile("Sam");
+    const old = await oldLogin({ name: "Sam (old)", childId: profile });
+    const sam = portal.signedIn({ name: "Sam", email: "sam@example.com", role: "child" });
+    const me = (await (await as(sam)("GET", "/api/me")).json()) as {
       user: { id: string };
       child: { id: string } | null;
     };
-    expect(me.user.id).toBe(oldIvy);
-    expect(me.child?.id).toBe(ivyProfile);
-    const [row] = await rowsOf(ivy.id);
-    expect(row).toMatchObject({ id: oldIvy, name: "Ivy", childId: ivyProfile });
-
-    // Their area works at once, and the history shows the portal's name.
-    expect((await as(ivy)("GET", "/api/child/profile")).status).toBe(200);
-    const list = (await (await as(ivy)("GET", "/api/child/homework")).json()) as {
-      items: Array<{ createdByName: string | null }>;
-    };
-    expect(list.items.map((i) => i.createdByName)).toEqual(["Ivy"]);
-    expect(await db.select().from(users)).toHaveLength(1);
-  });
-
-  it("★ the email link needs the same role: a child with the parent's old email gets a row of their own", async () => {
-    const oldParent = await oldLogin({
-      name: "Parent",
-      email: "shared@example.com",
-      role: "parent",
-    });
-    const child = portal.signedIn({ name: "Sam", email: "shared@example.com", role: "child" });
-    const me = (await (await as(child)("GET", "/api/me")).json()) as { user: { id: string } };
-    expect(me.user.id).not.toBe(oldParent);
-    const [old] = await db.select().from(users).where(eq(users.id, oldParent));
-    expect(old?.personId).toBeNull();
+    expect(me.user.id).not.toBe(old);
+    expect(me.child).toBeNull();
+    const [kept] = await db.select().from(users).where(eq(users.id, old));
+    expect(kept).toMatchObject({ personId: null, name: "Sam (old)", childId: profile });
   });
 
   it("several first requests at once make one row", async () => {
@@ -203,27 +163,22 @@ describe.skipIf(!url)("people through the portal (live DB)", () => {
 
   it("★ a parent links a child, who then reaches their area; the old login keeps its row for the history", async () => {
     const parent = portal.signedIn();
-    const profile = await addProfile("Ivy");
-    const oldIvy = await oldLogin({
-      name: "Ivy",
-      email: "ivy-old@example.com",
-      role: "child",
-      childId: profile,
-    });
-    const ivy = portal.signedIn({ name: "Ivy", email: "ivy-new@example.com", role: "child" });
+    const profile = await addProfile("Sam");
+    const oldSam = await oldLogin({ name: "Sam", childId: profile });
+    const sam = portal.signedIn({ name: "Sam", email: "sam@example.com", role: "child" });
     // Before the link: their own row, no profile.
-    expect((await as(ivy)("GET", "/api/child/profile")).status).toBe(403);
+    expect((await as(sam)("GET", "/api/child/profile")).status).toBe(403);
 
     expect(await (await as(parent)("GET", `/api/children/${profile}/member`)).json()).toEqual({
-      member: { personId: null, name: "Ivy" },
+      member: { personId: null, name: "Sam" },
     });
-    const linked = await as(parent)("PUT", `/api/children/${profile}/member`, { personId: ivy.id });
+    const linked = await as(parent)("PUT", `/api/children/${profile}/member`, { personId: sam.id });
     expect(linked.status).toBe(200);
-    expect(await linked.json()).toEqual({ member: { personId: ivy.id, name: "Ivy" } });
+    expect(await linked.json()).toEqual({ member: { personId: sam.id, name: "Sam" } });
 
-    expect((await as(ivy)("GET", "/api/child/profile")).status).toBe(200);
-    const [old] = await db.select().from(users).where(eq(users.id, oldIvy));
-    expect(old).toMatchObject({ childId: null, personId: null, name: "Ivy" });
+    expect((await as(sam)("GET", "/api/child/profile")).status).toBe(200);
+    const [old] = await db.select().from(users).where(eq(users.id, oldSam));
+    expect(old).toMatchObject({ childId: null, personId: null, name: "Sam" });
   });
 
   it("★ only an active child of the portal can be picked; the family list down is a 503", async () => {

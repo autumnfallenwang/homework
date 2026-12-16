@@ -61,7 +61,7 @@ async function addChildLogin(childId: string, name: string): Promise<SessionUser
   const personId = randomUUID();
   const [row] = await db
     .insert(users)
-    .values({ personId, name, role: "child", childId })
+    .values({ personId, name, childId })
     .returning({ id: users.id });
   if (!row) throw new Error("no user");
   return { id: row.id, personId, name, email, role: "child", childId };

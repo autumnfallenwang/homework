@@ -46,7 +46,7 @@ spec:
                   key: DATABASE_URL
             # Seals the stored TeacherEase and SMTP passwords (ADR 0010). The
             # API refuses to start without it; a different value can't open
-            # them. The same value BETTER_AUTH_SECRET held (ADR 0018).
+            # them. The value BETTER_AUTH_SECRET held before ADR 0018.
             - name: CREDENTIALS_SECRET
               valueFrom:
                 secretKeyRef:
@@ -59,16 +59,6 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secrets.name }}
                   key: HOMEPORTAL_APP_SECRET
-            # ⚠️ Before ADR 0018, for the image that runs while Argo CD applies
-            # this chart and before CI bumps the tag. The cleanup release
-            # removes both (and COOKIE_DOMAIN in values.yaml).
-            - name: BETTER_AUTH_SECRET
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.secrets.name }}
-                  key: BETTER_AUTH_SECRET
-            - name: BETTER_AUTH_URL
-              value: "http://{{ .Values.api.ingress.host }}"
           livenessProbe:
             {{- toYaml .Values.api.probes.liveness | nindent 12 }}
           readinessProbe:

@@ -195,26 +195,19 @@ export const homework = pgTable(
 // they are a parent or a child here. This table keeps what homework itself
 // needs about them: which student profile a child is (`child_id`), and a name
 // for the history. Its row IDs are the ones the history columns point at, so
-// the logins from before ADR 0018 kept theirs (linked by email on their first
-// visit). A PERSON is not a PROFILE: the student profile stays `children`.
+// the logins from before ADR 0018 kept theirs (each linked by email on its
+// person's first visit; that link and the email went in the cleanup release).
+// A PERSON is not a PROFILE: the student profile stays `children`.
 
 export const users = pgTable(
   "users",
   {
     id: uuid().primaryKey().defaultRandom(),
-    // The portal's ID for this person. Null only on a login from before
-    // ADR 0018 that hasn't been back since.
+    // The portal's ID for this person. Null only on a row from before
+    // ADR 0018 whose person never came back, kept for the history.
     personId: uuid().unique("users_person_id_unique"),
     // The portal's name, refreshed on each visit; kept for the history.
     name: text().notNull(),
-    // Before ADR 0018 the sign-in, now only what links an old login to its
-    // portal person. Null for everyone added since. Dropped in the cleanup.
-    email: text().unique(),
-    emailVerified: boolean().notNull().default(false),
-    image: text(),
-    // The old login's role, which the email link must match. The portal's
-    // answer decides on every request; this column is dropped in the cleanup.
-    role: text().notNull().default("child"),
     // The student profile this person is, when the portal says child. A parent
     // sets it in Settings → Children. Deleting the profile unlinks them.
     childId: uuid().references(() => children.id, { onDelete: "set null" }),
@@ -225,73 +218,6 @@ export const users = pgTable(
     // One person per profile.
     unique("users_child_id_unique").on(table.childId),
   ],
-);
-
-// ─── Before ADR 0018 ────────────────────────────────────────────────────────
-// Better Auth's tables and the invite links. Nothing reads them since homework
-// moved to the portal; they stay one release so the old image can come back,
-// and the cleanup release drops them.
-
-export const sessions = pgTable("sessions", {
-  id: uuid().primaryKey().defaultRandom(),
-  userId: uuid()
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  token: text().notNull().unique(),
-  expiresAt: timestamp({ withTimezone: true }).notNull(),
-  ipAddress: text(),
-  userAgent: text(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
-
-export const accounts = pgTable("accounts", {
-  id: uuid().primaryKey().defaultRandom(),
-  userId: uuid()
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  accountId: text().notNull(),
-  providerId: text().notNull(),
-  accessToken: text(),
-  refreshToken: text(),
-  accessTokenExpiresAt: timestamp({ withTimezone: true }),
-  refreshTokenExpiresAt: timestamp({ withTimezone: true }),
-  scope: text(),
-  idToken: text(),
-  // The password HASH lives here, not on `users`.
-  password: text(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
-
-export const verifications = pgTable("verifications", {
-  id: uuid().primaryKey().defaultRandom(),
-  identifier: text().notNull(),
-  value: text().notNull(),
-  expiresAt: timestamp({ withTimezone: true }).notNull(),
-  createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-});
-
-// One-time links a parent hands to a child: 'join' creates the child's login for
-// `child_id`, 'reset' sets a new password on it. Only the SHA-256 of the
-// token is stored (ADR 0004).
-export const invites = pgTable(
-  "invites",
-  {
-    id: uuid().primaryKey().defaultRandom(),
-    childId: uuid()
-      .notNull()
-      .references(() => children.id, { onDelete: "cascade" }),
-    purpose: text().notNull(), // 'join' | 'reset' — Zod-enforced
-    tokenHash: text().notNull().unique(),
-    expiresAt: timestamp({ withTimezone: true }).notNull(),
-    usedAt: timestamp({ withTimezone: true }),
-    usedBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    createdBy: uuid().references(() => users.id, { onDelete: "set null" }),
-    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [index("invites_child_idx").on(table.childId)],
 );
 
 // ─── Child-entered homework (ADR 0006) ──────────────────────────────────────
@@ -538,25 +464,10 @@ export const childrenRelations = relations(children, ({ many }) => ({
   classes: many(classes),
   homework: many(homework),
   people: many(users),
-  invites: many(invites),
 }));
 
-export const usersRelations = relations(users, ({ one, many }) => ({
+export const usersRelations = relations(users, ({ one }) => ({
   child: one(children, { fields: [users.childId], references: [children.id] }),
-  sessions: many(sessions),
-  accounts: many(accounts),
-}));
-
-export const sessionsRelations = relations(sessions, ({ one }) => ({
-  user: one(users, { fields: [sessions.userId], references: [users.id] }),
-}));
-
-export const accountsRelations = relations(accounts, ({ one }) => ({
-  user: one(users, { fields: [accounts.userId], references: [users.id] }),
-}));
-
-export const invitesRelations = relations(invites, ({ one }) => ({
-  child: one(children, { fields: [invites.childId], references: [children.id] }),
 }));
 
 export const fetchRunsRelations = relations(fetchRuns, ({ one, many }) => ({
